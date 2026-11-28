@@ -52,7 +52,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: backend
+        working-directory: Backend
 
     steps:
       - uses: actions/checkout@v4
@@ -61,18 +61,16 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: npm
-          cache-dependency-path: backend/package-lock.json
+          cache-dependency-path: Backend/package-lock.json
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Syntax check (backend and frontend JS)
-        working-directory: .
-        run: |
-          set -e
-          find backend frontend -name '*.js' -not -path '*/node_modules/*' -print0 \
-            | xargs -0 -n1 node --check
-          echo "All JavaScript files parse."
+      - name: Syntax check (all backend JavaScript)
+        run: find src tests scripts -name '*.js' -print0 | xargs -0 -n1 node --check
+
+      - name: Build (verify app loads)
+        run: node -e "require('./src/server')"
 
       - name: Apply database migrations (PostgreSQL)
         run: npm run migrate
@@ -80,7 +78,7 @@ jobs:
       - name: Smoke test (start server, check health and login)
         run: |
           set -e
-          node server.js > server.log 2>&1 &
+          node src/server.js > server.log 2>&1 &
           SERVER_PID=$!
           trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
 
@@ -102,9 +100,9 @@ jobs:
         if: failure()
         run: cat server.log || true
 
-      # TODO: remove continue-on-error once backend/test-support/sqlite-pool.js is committed.
+      # TODO: remove continue-on-error once Backend/test-support/sqlite-pool.js is committed.
       # tests/helpers.js loads it, but the file is missing from the repository, so 4 of the 9
-      # test files currently fail with "Cannot find module './test-support/sqlite-pool'".
+      # test files currently fail with "Cannot find module '../test-support/sqlite-pool'".
       - name: Automated tests
         run: npm test
         continue-on-error: true
@@ -112,3 +110,28 @@ jobs:
       - name: Dependency audit (non-blocking)
         run: npm audit --omit=dev --audit-level=high
         continue-on-error: true
+
+  admin-frontend:
+    name: Admin frontend - syntax & asset check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Admin-frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Plain HTML/CSS/JS: there is no npm install, lint or build step.
+      - name: Syntax check (all frontend JavaScript)
+        run: find . -name '*.js' -print0 | xargs -0 -n1 node --check
+
+      - name: Check files referenced by index.html
+        run: |
+          missing=0
+          for ref in $(grep -oE '(src|href)="/[^"]+\.(js|css)"' index.html | sed -E 's/^(src|href)="\/(.*)"$/\2/'); do
+            if [ ! -f "$ref" ]; then echo "MISSING: $ref"; missing=1; fi
+          done
+          [ "$missing" -eq 0 ]

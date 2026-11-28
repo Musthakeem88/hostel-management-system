@@ -10,11 +10,11 @@
 ========================================================= */
 const zlib = require("zlib");
 const crypto = require("crypto");
-const pool = require("../db");
-const { createApp } = require("../server");
-const { hashPassword } = require("../lib/auth");
-const { runDailyChecks, runMonthlyReport, previousMonth } = require("../lib/scheduler");
-const { today, addDays } = require("../lib/validate");
+const pool = require("../src/db");
+const { createApp } = require("../src/server");
+const { hashPassword } = require("../src/lib/auth");
+const { runDailyChecks, runMonthlyReport, previousMonth } = require("../src/lib/scheduler");
+const { today, addDays } = require("../src/lib/validate");
 
 const PASSWORD = "Demo@1234";
 

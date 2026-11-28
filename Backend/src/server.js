@@ -1,4 +1,5 @@
 const express = require("express");
+const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const config = require("./lib/config");
@@ -7,7 +8,11 @@ const metrics = require("./lib/metrics");
 const { HttpError, apiNotFound, errorHandler } = require("./lib/http");
 const { authenticate } = require("./lib/auth");
 
-const FRONTEND_DIR = path.join(__dirname, "../frontend");
+// The web app lives in ../../Admin-frontend. The server hands it out when that folder exists, so
+// `npm run dev` still opens the whole app at http://localhost:3000. In Docker the frontend runs in its
+// own container, and this backend image has no such folder, so these routes are simply skipped.
+const FRONTEND_DIR = process.env.FRONTEND_DIR || path.join(__dirname, "..", "..", "Admin-frontend");
+const SERVE_FRONTEND = fs.existsSync(path.join(FRONTEND_DIR, "index.html"));
 
 async function createApp({ startup = true } = {}) {
   if (startup) {
@@ -52,8 +57,10 @@ async function createApp({ startup = true } = {}) {
   app.use(express.json({ limit: "1mb" }));
 
   /* ---------- front end and monitoring ---------- */
-  app.use(express.static(FRONTEND_DIR, { index: false, maxAge: config.isProduction ? "1h" : 0 }));
-  app.get("/", (req, res) => res.sendFile(path.join(FRONTEND_DIR, "index.html")));
+  if (SERVE_FRONTEND) {
+    app.use(express.static(FRONTEND_DIR, { index: false, maxAge: config.isProduction ? "1h" : 0 }));
+    app.get("/", (req, res) => res.sendFile(path.join(FRONTEND_DIR, "index.html")));
+  }
 
   app.get("/metrics", async (req, res) => {
     if (config.metricsToken && req.headers.authorization !== `Bearer ${config.metricsToken}`) return res.status(401).send("Unauthorized\n");
@@ -111,15 +118,15 @@ async function createApp({ startup = true } = {}) {
 
 async function start() {
   if (config.isProduction && (config.jwtSecretIsGenerated || config.jwtSecretIsWeak)) {
-    throw new Error("Set JWT_SECRET in backend/.env to a random string of at least 32 characters before running in production.");
+    throw new Error("Set JWT_SECRET in Backend/.env to a random string of at least 32 characters before running in production.");
   }
 
   const app = await createApp();
 
   if (config.jwtSecretIsGenerated) {
-    logger.warn("JWT_SECRET is not set: everyone will be signed out whenever the server restarts. Add JWT_SECRET to backend/.env.");
+    logger.warn("JWT_SECRET is not set: everyone will be signed out whenever the server restarts. Add JWT_SECRET to Backend/.env.");
   } else if (config.jwtSecretIsWeak) {
-    logger.warn("JWT_SECRET is shorter than 32 characters. Use a longer random secret (see backend/.env.example).");
+    logger.warn("JWT_SECRET is shorter than 32 characters. Use a longer random secret (see Backend/.env.example).");
   }
 
   const server = app.listen(config.port, () => {

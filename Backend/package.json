@@ -1,14 +1,15 @@
 {
-  "name": "backend",
+  "name": "hostel-management-backend",
   "version": "1.0.0",
+  "private": true,
   "description": "Hostel Management System — API and web server",
-  "main": "server.js",
+  "main": "src/server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js",
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
     "test": "node --test \"tests/*.test.js\"",
     "seed:demo": "node scripts/seed-demo.js",
-    "migrate": "node -e \"require('./lib/migrate').migrate().then(n=>{console.log(n+' migration(s) applied');process.exit(0)}).catch(e=>{console.error(e.message);process.exit(1)})\""
+    "migrate": "node -e \"require('./src/lib/migrate').migrate().then(n=>{console.log(n+' migration(s) applied');process.exit(0)}).catch(e=>{console.error(e.message);process.exit(1)})\""
   },
   "keywords": [],
   "author": "",
@@ -26,7 +27,7 @@
     "node": ">=20"
   },
   "directories": {
-    "lib": "lib",
+    "lib": "src/lib",
     "test": "tests"
   }
 }

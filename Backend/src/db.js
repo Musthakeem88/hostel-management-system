@@ -1,9 +1,9 @@
 require("dotenv").config();
 
-// DB_DRIVER=sqlite is only for automated tests / quick demos (see test-support/).
+// DB_DRIVER=sqlite is only for automated tests / quick demos (see Backend/test-support/).
 // Normal use: PostgreSQL via the DB_* settings in .env.
 if (process.env.DB_DRIVER === "sqlite") {
-  module.exports = require("./test-support/sqlite-pool").getPool();
+  module.exports = require("../test-support/sqlite-pool").getPool();
 } else {
   const { Pool } = require("pg");
 

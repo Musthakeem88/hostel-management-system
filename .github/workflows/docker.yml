@@ -1,0 +1,104 @@
+name: Docker images
+
+# Manual only: Actions tab > "Docker images" > Run workflow, then pick a branch.
+# 1. smoke-test: starts the whole stack (PostgreSQL + backend + web app) with docker compose,
+#    then checks the web app, the API through the nginx proxy, and the admin login.
+# 2. push: builds the backend and admin-frontend images and pushes them to Docker Hub.
+#
+# Setup in GitHub: Settings > Secrets and variables > Actions
+#   Variable: DOCKERHUB_USERNAME   your Docker Hub username
+#                                  (images: <username>/hostel-backend and <username>/hostel-frontend)
+#   Secret:   DOCKERHUB_TOKEN      Docker Hub access token (Read & Write)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    name: Smoke test (docker compose)
+    runs-on: ubuntu-latest
+    # Throw-away values for this run only. docker-compose.yml reads them from the environment.
+    env:
+      DB_PASSWORD: ci-only-db-password
+      JWT_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
+      ADMIN_PASSWORD: Admin@12345
+      WEB_PORT: 8080
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and start the stack
+        run: docker compose up -d --build --wait --wait-timeout 240
+
+      - name: Smoke test
+        run: |
+          set -e
+          echo "GET / should serve the web app (with security headers)"
+          curl -fsS -D - -o /tmp/index.html http://localhost:8080/ | grep -qi '^content-security-policy:'
+          grep -q 'Hostel Management System' /tmp/index.html
+
+          echo "API health should work through the nginx proxy"
+          curl -fsS http://localhost:8080/api/health
+          echo
+
+          echo "Admin login should return a token"
+          curl -fsS -X POST http://localhost:8080/api/auth/login \
+            -H 'Content-Type: application/json' \
+            -d "{\"username\":\"admin\",\"password\":\"${ADMIN_PASSWORD}\"}" \
+            | grep -q '"token"'
+          echo "Smoke test passed"
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
+
+  push:
+    name: Push ${{ matrix.image.name }}
+    needs: smoke-test
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        image:
+          - { name: hostel-backend, context: Backend }
+          - { name: hostel-frontend, context: Admin-frontend }
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Tags: "latest" when run on main, the branch name, and sha-<short>
+      - name: Docker metadata (tags)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ vars.DOCKERHUB_USERNAME }}/${{ matrix.image.name }}
+          tags: |
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            type=ref,event=branch
+            type=sha
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.image.context }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.image.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image.name }}

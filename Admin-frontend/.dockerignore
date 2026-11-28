@@ -1,0 +1,9 @@
+# Only index.html, css/ and js/ are copied into the image (see Dockerfile).
+.git
+.gitignore
+.vscode
+.idea
+*.log
+*.md
+Dockerfile
+.dockerignore

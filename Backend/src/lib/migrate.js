@@ -1,4 +1,4 @@
-/* Applies the SQL files in backend/migrations/ once each (tracked in schema_migrations).
+/* Applies the SQL files in Backend/migrations/ once each (tracked in schema_migrations).
    Statements are separated by a line containing only  --#
    A statement that starts with  --optional  may fail without stopping start-up
    (used for clean-up steps that depend on how the existing database was created). */
@@ -7,7 +7,7 @@ const path = require("path");
 const pool = require("../db");
 const logger = require("./logger");
 
-const DIR = path.join(__dirname, "..", "migrations");
+const DIR = path.join(__dirname, "..", "..", "migrations");
 
 async function migrate() {
   await pool.query(`
