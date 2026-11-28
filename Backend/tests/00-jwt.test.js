@@ -1,7 +1,7 @@
 const { test, describe } = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("crypto");
-const jwt = require("../lib/jwt");
+const jwt = require("../src/lib/jwt");
 
 const opts = { secret: "x".repeat(48), issuer: "hostel", audience: "web" };
 const make = (extra = {}) => jwt.sign({ role: "student" }, { ...opts, subject: 7, expiresInSeconds: 60, ...extra });
