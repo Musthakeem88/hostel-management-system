@@ -8,7 +8,7 @@ security and management.
 
 ```bash
 createdb hostel_management        # create an empty PostgreSQL database once
-cd backend
+cd Backend
 cp .env.example .env              # then set DB_PASSWORD, JWT_SECRET and ADMIN_PASSWORD
 npm install
 npm run dev                       # http://localhost:3000   (or: npm start)
@@ -17,7 +17,7 @@ npm test
 ```
 
 Data is stored in PostgreSQL. The tables are created automatically on the first start from
-`backend/migrations/*.sql` (keep that folder). The first administrator comes from `ADMIN_USERNAME` /
+`Backend/migrations/*.sql` (keep that folder). The first administrator comes from `ADMIN_USERNAME` /
 `ADMIN_PASSWORD` and must change the password at first sign-in. Check the database link at
 `http://localhost:3000/api/health`.
 
@@ -57,19 +57,68 @@ Validation: username required, password minimum 8 characters with letters and nu
 
 ## Frontend (plain HTML, CSS and JavaScript)
 
-No build step and no separate server. The backend serves the `frontend` folder, so after
+No build step and no separate server. The backend serves the `Admin-frontend` folder, so after
 `npm run dev` open **http://localhost:3000** and sign in.
+
+## Project layout
 
 ```
 hostel-management-system/
-├─ backend/     server.js, db.js, migrations/, lib/, routes/, scripts/, tests/
-├─ database/    schema.sql (optional, same tables as the migrations)
-└─ frontend/    index.html, css/, js/core/, js/pages/
+├─ .github/workflows/   ci.yml (checks), docker.yml (build and push images), ci-example.yml, hello.yml
+├─ Admin-frontend/      index.html, css/, js/core/, js/pages/, Dockerfile, nginx.conf
+├─ Backend/
+│  ├─ src/              server.js, db.js, lib/, routes/
+│  ├─ tests/            automated tests
+│  ├─ migrations/       SQL applied automatically on start (source of truth for the tables)
+│  ├─ scripts/          seed-demo.js
+│  ├─ database/         schema.sql (optional, same tables as the migrations)
+│  ├─ Dockerfile, .dockerignore, .env.example, package.json
+├─ Docs/                setup.md (this file)
+├─ scripts/             ci-backend.sh, ci-admin-frontend.sh, ci-local.sh
+├─ docker-compose.yml   PostgreSQL + Backend + Admin-frontend in one command
+├─ .env.example         settings for docker-compose.yml
+└─ Rules.json           branch and commit rules for the team
 ```
 
-## Environment settings (`backend/.env`)
+## Run everything with Docker
 
-Copy `backend/.env.example` to `backend/.env` and fill it in. Never commit `.env`.
+Needs Docker with Compose. PostgreSQL, the API and the web app all start together; no Node or
+PostgreSQL install is needed.
+
+```bash
+cp .env.example .env              # then set DB_PASSWORD, JWT_SECRET and ADMIN_PASSWORD
+docker compose up --build         # first start takes a few minutes
+```
+
+Open **http://localhost:8080** (change the port with `WEB_PORT` in `.env`) and sign in as `ADMIN_USERNAME`
+(default `admin`) with your `ADMIN_PASSWORD`. You must change that password at first sign-in.
+
+```bash
+docker compose exec backend npm run seed:demo   # optional sample data (accounts use Demo@1234)
+docker compose logs -f backend                  # watch the API
+docker compose down                             # stop (keeps the database and uploads)
+docker compose down -v                          # stop and DELETE the database and uploads
+```
+
+How it fits together: the `admin-frontend` container (nginx) serves the web app and forwards `/api` to the
+`backend` container, so the browser only talks to one address. The backend runs with
+`NODE_ENV=production`, so it refuses to start unless `JWT_SECRET` is at least 32 characters. The database
+and uploaded photos live in Docker volumes (`db-data`, `uploads`). `TRUST_PROXY` is set to `true` for the
+backend: it needs this behind nginx, or all users would share one IP address for login limits and the audit log.
+
+The two images can also be built and pushed to Docker Hub with the **Docker images** workflow
+(GitHub > Actions, run manually). Set the `DOCKERHUB_USERNAME` variable and the `DOCKERHUB_TOKEN` secret first.
+
+## Team rules and local checks
+
+- Branch and commit rules are in `Rules.json` (never commit to `main`; feature branch -> `dev` -> `main`;
+  update the tests on every feature branch).
+- Run the same checks as GitHub CI on your machine: `bash scripts/ci-local.sh`
+  (or one part at a time: `bash scripts/ci-backend.sh`, `bash scripts/ci-admin-frontend.sh`).
+
+## Environment settings (`Backend/.env`)
+
+Copy `Backend/.env.example` to `Backend/.env` and fill it in. Never commit `.env`.
 
 | Setting | Needed | What it does |
 |---|---|---|
@@ -120,14 +169,14 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ## Notes on this version
 
 - The Electricity & water page was removed. The `utility_readings` table is still in the database and holds no new data. To remove it, add a new migration with `DROP TABLE utility_readings;` (never edit an old migration).
-- No new packages were added. JWT is written with Node's built-in `crypto` (`backend/lib/jwt.js`).
-- JWT tests: `backend/tests/00-jwt.test.js`.
+- No new packages were added. JWT is written with Node's built-in `crypto` (`Backend/src/lib/jwt.js`).
+- JWT tests: `Backend/tests/00-jwt.test.js`.
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| Server stops with "Set JWT_SECRET" | Put a random 32+ character `JWT_SECRET` in `backend/.env` |
+| Server stops with "Set JWT_SECRET" | Put a random 32+ character `JWT_SECRET` in `Backend/.env` |
 | "Please sign in" right after updating | Expected once: old tokens are not accepted. Sign in again |
 | Signed out every time the server restarts | `JWT_SECRET` is empty, so a new one is made each start. Set it |
 | Cannot connect to the database | Check the `DB_*` settings and that PostgreSQL is running. Open `/api/health` |

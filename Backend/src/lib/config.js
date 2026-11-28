@@ -27,7 +27,7 @@ module.exports = {
 
   // Photo / document storage: "local" (folder) or "s3" (AWS S3, needs @aws-sdk/client-s3)
   storageDriver: env.STORAGE_DRIVER || "local",
-  uploadDir: env.UPLOAD_DIR || path.join(__dirname, "..", "..", "uploads"),
+  uploadDir: env.UPLOAD_DIR || path.join(__dirname, "..", "..", "..", "uploads"),
   maxFileBytes: (Number(env.MAX_FILE_MB) || 6) * 1024 * 1024,
   s3Bucket: env.S3_BUCKET || "",
   s3Region: env.AWS_REGION || "ap-southeast-1",

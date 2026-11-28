@@ -1,0 +1,24 @@
+# Dependencies (reinstalled inside the image)
+node_modules
+
+# Env files: pass values at run time with -e or --env-file
+.env
+.env.*
+!.env.example
+
+# Local uploads: the container starts with its own empty uploads volume
+uploads
+
+# Tests, database dump and test-only helpers are not needed in the image
+# (migrations/ IS needed: the server applies it on start. scripts/ is kept for `npm run seed:demo`)
+tests
+test-support
+database
+coverage
+*.log
+.git
+.gitignore
+.vscode
+.idea
+Dockerfile
+.dockerignore

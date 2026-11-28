@@ -6,9 +6,9 @@ process.env.JWT_SECRET = "test-secret";
 process.env.ADMIN_PASSWORD = "Admin@12345";
 process.env.UPLOAD_DIR = require("path").join(require("os").tmpdir(), `hostel-test-${process.pid}`);
 
-const pool = require("../db");
-const { createApp } = require("../server");
-const { hashPassword } = require("../lib/auth");
+const pool = require("../src/db");
+const { createApp } = require("../src/server");
+const { hashPassword } = require("../src/lib/auth");
 
 // 1x1 pixel PNG and JPEG used as test photos
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";

@@ -1,3 +1,31 @@
+# Dependencies
 node_modules/
-backend/.env
+
+# Environment files (copy .env.example to .env and fill it in)
+.env
+.env.local
+.env.*.local
+
+# Uploaded photos and documents (STORAGE_DRIVER=local)
+uploads/
+
+# Build output
+dist/
+build/
+coverage/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+server.log
+
+# OS / editor
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local CI script logs
+.ci-logs/

@@ -1,0 +1,65 @@
+# Runs the whole system: PostgreSQL + Backend (API) + Admin-frontend (web app).
+#
+#   cp .env.example .env        # then fill in the three secrets
+#   docker compose up --build
+#   open http://localhost:8080  # sign in with ADMIN_USERNAME / ADMIN_PASSWORD
+#
+# Optional demo data:  docker compose exec backend npm run seed:demo
+# Stop:                docker compose down        (add -v to also delete the database and uploads)
+
+name: hostel-management
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-hostel_management}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./Backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-hostel_management}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (32+ random characters)}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      ALLOW_STUDENT_SIGNUP: ${ALLOW_STUDENT_SIGNUP:-true}
+      # The backend sits behind the nginx container. Without this every user would share nginx's
+      # IP address, so one person's failed logins would lock out everyone (and the audit log
+      # would record the wrong address). Use 2 if another proxy or load balancer is in front of nginx.
+      TRUST_PROXY: "true"
+    volumes:
+      - uploads:/app/uploads
+    # No published port: the browser reaches the API through the admin-frontend container.
+
+  admin-frontend:
+    build: ./Admin-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8080}:80"
+
+volumes:
+  db-data:
+  uploads:

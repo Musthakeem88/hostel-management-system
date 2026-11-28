@@ -1,7 +1,7 @@
 const { test, before, after, describe } = require("node:test");
 const assert = require("node:assert/strict");
 const { boot, campus } = require("./helpers");
-const { today, addDays } = require("../lib/validate");
+const { today, addDays } = require("../src/lib/validate");
 
 let t;
 let k;

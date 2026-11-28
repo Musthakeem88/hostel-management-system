@@ -1,12 +1,12 @@
 -- =====================================================================
 -- Hostel Management System - PostgreSQL schema
 --
--- This file is generated from backend/migrations/*.sql (the real source of truth).
+-- This file is generated from Backend/migrations/*.sql (the real source of truth).
 -- You normally do NOT need to run it: the server applies the migrations itself
 -- when it starts (npm start). Use it to create the tables by hand if you prefer:
 --
 --     createdb hostel_management
---     psql -d hostel_management -f database/schema.sql
+--     psql -d hostel_management -f Backend/database/schema.sql
 --
 -- Every statement is idempotent (IF NOT EXISTS), so running it and then
 -- starting the server is safe.
